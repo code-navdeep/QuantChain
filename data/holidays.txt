@@ -1,0 +1,67 @@
+# Market Holidays - one date per line in dd/mm/yyyy format
+# Lines starting with # are ignored
+# Example:
+# 26/01/2026
+# 10/03/2026
+#
+# IMPORTANT — UPDATE BEFORE YEAR-END, NOT AT THE START OF THE NEW YEAR.
+# Multi-expiry assets tracked in December include January (next-year) expiries.
+# If next year's holidays are not listed here before those expiries are tracked,
+# trading-day DTE to those expiries will be overcounted (a holiday counted as a
+# trading day), producing incorrect CM-25 interpolation weights. Update window:
+# as soon as NSE publishes the next year's trading-holiday circular.
+#
+# 2027: checked 2026-11-17 — NSE had NOT yet published its 2027 trading-holiday
+# circular (it normally appears in December). The January 2027 expiry
+# (25/01/2027) is already being tracked; the February and March ones follow from
+# late November. The four 2027 dates at the bottom of this file are PROVISIONAL —
+# the fixed-date weekday holidays every published calendar agrees on — added on the
+# user's word on 2026-11-17. Replace that block with the official list when the
+# circular is out; the lunar-calendar holidays (Holi, Id, Muharram, Ganesh
+# Chaturthi, Dussehra and the rest) are NOT in it yet.
+
+
+14/04/2026
+# Tuesday, Dr. BR Ambedkar Jayanti
+
+01/05/2026
+# Friday, Maharashtra Day
+
+28/05/2026
+#Thursday, Bakr-Eid
+
+26/06/2026
+# Friday, Muharram
+
+14/09/2026
+# Monday, Ganesh Chaturthi
+
+02/10/2026
+# Friday, Mahatma Gandhi Jayanti
+
+20/10/2026
+# Tuesday, Dussehra
+
+10/11/2026
+# Tuesday, Diwali
+
+24/11/2026
+# Tuesday, Prakash Gurpurb Sri Guru Nanak Dev
+
+25/12/2026
+# Friday, Christmas
+
+
+# ---- 2027 — PROVISIONAL, added 2026-11-17 before NSE's circular; see the header ----
+
+26/01/2027
+# Tuesday, Republic Day (provisional)
+
+26/03/2027
+# Friday, Good Friday (provisional)
+
+14/04/2027
+# Wednesday, Dr. BR Ambedkar Jayanti (provisional)
+
+29/10/2027
+# Friday, Diwali Laxmi Pujan (provisional)

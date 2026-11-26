@@ -1,0 +1,162 @@
+services:
+  # OI Data Collection Engine
+  engine:
+    build: .
+    container_name: oi-system-engine
+    # ⚠ -m, NOT a path — see the note on the dashboard service below. Every one
+    # of these five is launched as a module; a path launch puts the file's own
+    # directory on sys.path instead of /app and no cross-package import resolves.
+    command: python -u -m services.engine
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Kolkata
+      - ZMQ_BIND_ADDRESS=tcp://0.0.0.0:5555
+    volumes:
+      - ./data:/app/data
+      - ./assets:/app/assets
+      - ./schedule_config.json:/app/schedule_config.json
+      - ./.env:/app/.env
+    restart: unless-stopped
+    networks:
+      - oi-network
+    healthcheck:
+      test: ["CMD", "python", "healthchecks/check_engine.py"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # OHLC Price Data Engine
+  ohlc-engine:
+    build: .
+    container_name: oi-system-ohlc-engine
+    command: python -u -m services.ohlc_engine
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Kolkata
+      - ZMQ_PUBLISH_ADDRESS=tcp://0.0.0.0:5556
+      - ZMQ_PUBLISH_PORT=5556
+    volumes:
+      - ./data:/app/data
+      - ./assets:/app/assets
+      - ./schedule_config.json:/app/schedule_config.json
+      - ./.env:/app/.env
+    restart: unless-stopped
+    networks:
+      - oi-network
+    healthcheck:
+      test: ["CMD", "python", "healthchecks/check_ohlc_engine.py"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # OI Component Calculator Daemon
+  oi-daemon:
+    build: .
+    container_name: oi-system-oi-daemon
+    command: python -u -m services.oi_daemon
+    depends_on:
+      - engine
+    # This was the only service without env_file, so .env did not exist inside
+    # the container and no setting from it could reach the scorer — LOG_LEVEL
+    # included. Added 2026-08-27 with oi_daemon's own load_dotenv; either half
+    # alone is a no-op.
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Kolkata
+      - ZMQ_SUBSCRIBE_ADDRESS=tcp://engine:5555
+      # At INFO the scorer emits a line per asset per snapshot from four
+      # calculators. Scoped HERE rather than in .env because that file feeds all
+      # five services and would silence the engine too.
+      #
+      # ⚠ This only works because oi_daemon passes override_env=False: with
+      # override=True — as engine and hit_trigger_daemon use — load_dotenv would
+      # overwrite this value from .env and the setting would silently do nothing.
+      - LOG_LEVEL=WARNING
+    volumes:
+      - ./data:/app/data
+      - ./assets:/app/assets
+      # Its healthcheck asks ScheduleManager whether the scorer should be
+      # working, so it needs the LIVE schedule. Without this it would read the
+      # copy baked into the image and miss host edits the other three probes see.
+      - ./schedule_config.json:/app/schedule_config.json
+    restart: unless-stopped
+    networks:
+      - oi-network
+    healthcheck:
+      test: ["CMD", "python", "healthchecks/check_oi_daemon.py"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # Hit Trigger & Invalidation Daemon
+  hit-daemon:
+    build: .
+    container_name: oi-system-hit-daemon
+    command: python -u -m services.hit_trigger_daemon
+    depends_on:
+      - ohlc-engine
+      - oi-daemon
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Kolkata
+      - ZMQ_OHLC_SUBSCRIBE_ADDRESS=tcp://ohlc-engine:5556
+    volumes:
+      - ./data:/app/data
+      - ./assets:/app/assets
+      - ./schedule_config.json:/app/schedule_config.json
+      - ./.env:/app/.env
+    restart: unless-stopped
+    networks:
+      - oi-network
+    healthcheck:
+      test: ["CMD", "python", "healthchecks/check_hit_daemon.py"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # Web Dashboard
+  dashboard:
+    build: .
+    container_name: oi-system-dashboard
+    # -m, NOT a path. `python dashboard/app.py` would put /app/dashboard on
+    # sys.path instead of /app, so every absolute import in the module fails at
+    # startup. `python -m` puts the WORKING directory there, and WORKDIR is /app.
+    command: python -u -m dashboard.app
+    depends_on:
+      - oi-daemon
+      - hit-daemon
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Kolkata
+      - DASHBOARD_HOST=0.0.0.0
+    ports:
+      - "127.0.0.1:8055:8055"
+    volumes:
+      - ./data:/app/data
+      - ./assets:/app/assets
+      # The header's OFF-HOURS dot reads the schedule. Without this mount it
+      # used the copy baked into the image, so host edits did not reach the dot
+      # until a rebuild — an oversight, not a decision.
+      - ./schedule_config.json:/app/schedule_config.json
+    restart: unless-stopped
+    networks:
+      - oi-network
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import socket; s=socket.socket(); s.settimeout(5); s.connect((\"localhost\",8055)); s.close()' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+networks:
+  oi-network:
+    driver: bridge

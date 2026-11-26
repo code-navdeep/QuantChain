@@ -1,0 +1,38 @@
+# Don't copy these to Docker images
+
+# User data
+.env
+data/*.db
+data/*.db-journal
+data/logs/*
+
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+
+# Documentation
+*.md
+README.txt
+
+# IDE
+.vscode
+.idea
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore

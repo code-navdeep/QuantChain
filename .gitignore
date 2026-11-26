@@ -1,0 +1,52 @@
+# User data and credentials
+.env
+# renew_token.py drops a pre-write copy of the ENTIRE .env here before each
+# token rewrite, so this holds a live DHAN_ACCESS_TOKEN. The `.env` pattern
+# above does NOT match it — that matches a path component named exactly
+# `.env`, and this one is `.env.bak`.
+data/.env.bak
+
+# Databases
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/eod_last_run.txt
+
+# Logs
+data/logs/*
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Supreme (the interface font): its licence does not allow redistributing the
+# font files, so they are not in this repository — see README.md, "Fonts".
+assets/fonts/supreme-*.woff2
+
+# Documentation: only the README is published
+*.md
+!README.md
+
+# Keep directory structure
+!data/.gitkeep
+!data/logs/.gitkeep
